@@ -88,6 +88,15 @@ def test_close_deletes_the_copy_only(project):
     assert project.exists()
 
 
+def test_an_existing_copy_is_used_directly_and_kept(workspace):
+    with Workspace(workspace.root, copy=False) as same_copy:
+        same_copy.write_file("src/cart.py", "total = 2\n")
+        with pytest.raises(PathOutsideWorkspaceError):
+            same_copy.read_file("../secret.txt")
+
+    assert workspace.read_file("src/cart.py") == "total = 2\n"
+
+
 def test_refuses_a_missing_project(tmp_path):
     with pytest.raises(NotADirectoryError):
         Workspace(tmp_path / "missing")

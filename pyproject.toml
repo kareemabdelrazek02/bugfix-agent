@@ -7,10 +7,10 @@ name = "bugfix-agent"
 version = "0.1.0"
 description = "An AI agent that fixes bugs in small Python repositories"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = ["mcp>=2,<3", "pytest"]
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff"]
+dev = ["ruff"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

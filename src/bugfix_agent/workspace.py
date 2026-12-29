@@ -16,12 +16,20 @@ class Workspace:
 
     Only paths passed to these methods are checked. This is not a sandbox:
     code executed from the workspace can still reach other files.
+
+    With copy=False, the source must already be a copy. It is used directly and
+    is not deleted by close().
     """
 
-    def __init__(self, source: str | Path) -> None:
+    def __init__(self, source: str | Path, copy: bool = True) -> None:
         source = Path(source)
         if not source.is_dir():
             raise NotADirectoryError(f"Not a project folder: {source}")
+
+        if not copy:
+            self._temp_dir = None
+            self.root = source.resolve()
+            return
 
         # Resolved because the temporary folder can itself sit behind a symlink.
         self._temp_dir = Path(tempfile.mkdtemp(prefix="bugfix-agent-")).resolve()
@@ -60,8 +68,9 @@ class Workspace:
         )
 
     def close(self) -> None:
-        """Delete the copy."""
-        shutil.rmtree(self._temp_dir, ignore_errors=True)
+        """Delete the copy, if this workspace created it."""
+        if self._temp_dir is not None:
+            shutil.rmtree(self._temp_dir, ignore_errors=True)
 
     def __enter__(self) -> "Workspace":
         return self
