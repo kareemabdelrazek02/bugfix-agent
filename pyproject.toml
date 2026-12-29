@@ -7,7 +7,14 @@ name = "bugfix-agent"
 version = "0.1.0"
 description = "An AI agent that fixes bugs in small Python repositories"
 requires-python = ">=3.12"
-dependencies = ["mcp>=2,<3", "pytest"]
+dependencies = [
+    "langchain>=1.7,<2",
+    "langchain-google-genai>=4.6,<5",
+    "langgraph>=1.3,<2",
+    "mcp>=2,<3",
+    "pytest",
+    "python-dotenv",
+]
 
 [project.optional-dependencies]
 dev = ["ruff"]
