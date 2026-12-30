@@ -107,4 +107,4 @@ def test_records_tokens_and_keeps_waiting_separate():
 def test_creates_the_default_model(monkeypatch):
     monkeypatch.setenv("GOOGLE_API_KEY", "not-a-real-key")
 
-    assert "gemini-3.8-flash" in create_llm().model
+    assert "gemini-3.5-flash-lite" in create_llm().model

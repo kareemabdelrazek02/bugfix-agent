@@ -15,7 +15,7 @@ from bugfix_agent.llm import ask_llm
 from bugfix_agent.trace import Trace
 from bugfix_agent.workspace import Workspace
 
-MAX_STEPS = 20
+MAX_STEPS = 30
 
 SYSTEM_PROMPT = """\
 You fix bugs in a small Python project. Use the tools to work on it.

@@ -12,7 +12,7 @@ from langchain_core.messages import AIMessage, BaseMessage
 
 from bugfix_agent.trace import Trace
 
-DEFAULT_MODEL = "google_genai:gemini-3.8-flash"
+DEFAULT_MODEL = "google_genai:gemini-3.5-flash-lite"
 
 # Seconds to wait before each retry. Together they outlast a limit per minute.
 RETRY_WAITS = (15, 30, 60)
