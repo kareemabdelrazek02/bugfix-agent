@@ -1,0 +1,1 @@
+Anna changed her editor font size to 20. Since then, other users who never changed anything also get font size 20 instead of the default 12. After a restart it is correct again, until someone changes their font size.

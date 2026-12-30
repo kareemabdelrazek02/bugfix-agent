@@ -1,9 +1,11 @@
 import asyncio
 
+import httpx2
 import pytest
 from langchain_core.exceptions import (
     ModelAPIError,
     ModelAuthenticationError,
+    ModelConnectionError,
     ModelRateLimitError,
 )
 from langchain_core.messages import AIMessage
@@ -65,15 +67,38 @@ def test_does_not_retry_a_wrong_key():
     assert len(llm.replies) == 1
 
 
+def test_does_not_retry_a_daily_limit():
+    error = ModelRateLimitError("quotaId: GenerateRequestsPerDayPerProjectPerModel")
+    llm = FakeLLM(error, AIMessage("Hello"))
+
+    with pytest.raises(ModelRateLimitError):
+        asyncio.run(ask_llm(llm, [], Trace(), 1, retry_waits=(0, 0, 0)))
+
+    assert len(llm.replies) == 1
+
+
+@pytest.mark.parametrize("error", [httpx2.ConnectError, ConnectionError])
+def test_retries_a_lost_connection_and_then_raises_a_model_error(error):
+    llm = FakeLLM(error("offline"), AIMessage("Hello"))
+    answer = asyncio.run(ask_llm(llm, [], Trace(), 1, retry_waits=(0,)))
+    assert answer.text == "Hello"
+
+    llm = FakeLLM(error("offline"), error("offline"))
+    with pytest.raises(ModelConnectionError, match="offline"):
+        asyncio.run(ask_llm(llm, [], Trace(), 1, retry_waits=(0,)))
+
+
 def test_records_tokens_and_keeps_waiting_separate():
     usage = {"input_tokens": 100, "output_tokens": 7, "total_tokens": 107}
-    llm = FakeLLM(ModelRateLimitError(), AIMessage("Hello", usage_metadata=usage))
+    error = ModelRateLimitError("limit reached")
+    llm = FakeLLM(error, AIMessage("Hello", usage_metadata=usage))
     trace = Trace()
 
     asyncio.run(ask_llm(llm, [], trace, step=3, retry_waits=(0.2,)))
 
     retry, answer = trace.records
     assert (retry["type"], retry["step"], retry["wait_seconds"]) == ("retry", 3, 0.2)
+    assert retry["message"] == "limit reached"
     assert (answer["type"], answer["step"]) == ("llm", 3)
     assert (answer["input_tokens"], answer["output_tokens"]) == (100, 7)
     assert answer["seconds"] < 0.2
