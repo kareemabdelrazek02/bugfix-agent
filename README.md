@@ -1,5 +1,7 @@
 # Bug-fixing agent
 
+[![CI](https://github.com/kareemabdelrazek02/bugfix-agent/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kareemabdelrazek02/bugfix-agent/actions/workflows/ci.yml)
+
 An AI agent that fixes bugs in small Python projects, and a benchmark that measures how well it does.
 
 You give it a project and a bug report. It reads the code, changes it, runs the tests and shows you the fix. It works on a copy, so your project is not changed.
