@@ -6,6 +6,7 @@ from langchain_core.messages import AIMessage
 
 from bugfix_agent.__main__ import get_changes
 from bugfix_agent.agent import fix_bug
+from bugfix_agent.trace import Trace
 from bugfix_agent.workspace import Workspace
 
 FIX = {"path": "calc.py", "old_text": "a - b", "new_text": "a + b"}
@@ -62,6 +63,20 @@ def test_fixes_a_bug(workspace, project):
     assert "-    return a - b\n+    return a + b" in get_changes(project, workspace)
 
 
+def test_records_every_step_and_the_result(workspace):
+    llm = FakeLLM(use_tool("edit_file", **FIX), AIMessage("Fixed the minus."))
+    trace = Trace()
+
+    asyncio.run(fix_bug(workspace, "report", llm, trace=trace))
+
+    steps = [(record["type"], record.get("step")) for record in trace.records]
+    assert steps == [("llm", 1), ("tool", 1), ("llm", 2), ("result", None)]
+    tool, result = trace.records[1], trace.records[-1]
+    assert (tool["name"], tool["arguments"]) == ("edit_file", FIX)
+    assert (tool["result"], tool["is_error"]) == ("Edited calc.py.", False)
+    assert result["tests_passed"]
+
+
 def test_llm_receives_the_report_the_files_and_the_tools(workspace):
     llm = FakeLLM(AIMessage("Done"))
 
@@ -110,6 +125,9 @@ def test_stops_at_the_step_limit(workspace):
 
 def test_llm_errors_are_raised_unchanged(workspace):
     llm = FakeLLM(ModelAuthenticationError("wrong key"))
+    trace = Trace()
 
     with pytest.raises(ModelAuthenticationError, match="wrong key"):
-        asyncio.run(fix_bug(workspace, "report", llm))
+        asyncio.run(fix_bug(workspace, "report", llm, trace=trace))
+
+    assert trace.records[-1]["type"] == "error"

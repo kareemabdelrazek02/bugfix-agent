@@ -9,6 +9,7 @@ from langchain_core.exceptions import (
 from langchain_core.messages import AIMessage
 
 from bugfix_agent.llm import ask_llm, create_llm
+from bugfix_agent.trace import Trace
 
 
 class FakeLLM:
@@ -27,7 +28,9 @@ class FakeLLM:
 def test_retries_after_temporary_errors():
     llm = FakeLLM(ModelRateLimitError(), ModelAPIError(), AIMessage("Hello"))
 
-    assert asyncio.run(ask_llm(llm, [], retry_waits=(0, 0, 0))).text == "Hello"
+    assert (
+        asyncio.run(ask_llm(llm, [], Trace(), 1, retry_waits=(0, 0, 0))).text == "Hello"
+    )
 
 
 def test_waits_longer_before_each_retry(monkeypatch):
@@ -39,7 +42,7 @@ def test_waits_longer_before_each_retry(monkeypatch):
     monkeypatch.setattr("bugfix_agent.llm.asyncio.sleep", fake_sleep)
     llm = FakeLLM(*[ModelRateLimitError()] * 3, AIMessage("Hello"))
 
-    asyncio.run(ask_llm(llm, []))
+    asyncio.run(ask_llm(llm, [], Trace(), 1))
 
     assert waits == [15, 30, 60]
 
@@ -48,7 +51,7 @@ def test_gives_up_after_the_last_retry():
     llm = FakeLLM(*[ModelRateLimitError()] * 5)
 
     with pytest.raises(ModelRateLimitError):
-        asyncio.run(ask_llm(llm, [], retry_waits=(0, 0, 0)))
+        asyncio.run(ask_llm(llm, [], Trace(), 1, retry_waits=(0, 0, 0)))
 
     assert len(llm.replies) == 1  # Four of the five replies were used.
 
@@ -57,9 +60,23 @@ def test_does_not_retry_a_wrong_key():
     llm = FakeLLM(ModelAuthenticationError(), AIMessage("Hello"))
 
     with pytest.raises(ModelAuthenticationError):
-        asyncio.run(ask_llm(llm, [], retry_waits=(0, 0, 0)))
+        asyncio.run(ask_llm(llm, [], Trace(), 1, retry_waits=(0, 0, 0)))
 
     assert len(llm.replies) == 1
+
+
+def test_records_tokens_and_keeps_waiting_separate():
+    usage = {"input_tokens": 100, "output_tokens": 7, "total_tokens": 107}
+    llm = FakeLLM(ModelRateLimitError(), AIMessage("Hello", usage_metadata=usage))
+    trace = Trace()
+
+    asyncio.run(ask_llm(llm, [], trace, step=3, retry_waits=(0.2,)))
+
+    retry, answer = trace.records
+    assert (retry["type"], retry["step"], retry["wait_seconds"]) == ("retry", 3, 0.2)
+    assert (answer["type"], answer["step"]) == ("llm", 3)
+    assert (answer["input_tokens"], answer["output_tokens"]) == (100, 7)
+    assert answer["seconds"] < 0.2
 
 
 def test_creates_the_default_model(monkeypatch):

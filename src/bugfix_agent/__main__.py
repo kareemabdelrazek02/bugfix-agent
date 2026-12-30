@@ -7,6 +7,7 @@ import argparse
 import asyncio
 import difflib
 import sys
+from datetime import datetime
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -14,6 +15,7 @@ from langchain_core.exceptions import ModelError
 
 from bugfix_agent.agent import MAX_STEPS, fix_bug
 from bugfix_agent.llm import DEFAULT_MODEL, create_llm
+from bugfix_agent.trace import Trace
 from bugfix_agent.workspace import Workspace
 
 
@@ -45,20 +47,38 @@ def main() -> None:
     args = parser.parse_args()
 
     load_dotenv()
+    trace = Trace(Path("traces") / f"{datetime.now():%Y-%m-%d_%H-%M-%S}.jsonl")
+    trace.record(
+        "start",
+        model=args.model,
+        project=str(args.project),
+        bug_report=args.bug_report,
+        max_steps=args.max_steps,
+    )
     with Workspace(args.project) as workspace:
         try:
             llm = create_llm(args.model)
             result = asyncio.run(
-                fix_bug(workspace, args.bug_report, llm, args.max_steps)
+                fix_bug(workspace, args.bug_report, llm, args.max_steps, trace)
             )
         except ModelError as error:
-            sys.exit(f"The LLM request failed: {error}")
+            sys.exit(f"The LLM request failed: {error}\nTrace: {trace.path}")
         changes = get_changes(args.project, workspace)
 
     print(f"\n{result.answer or 'Stopped: the step limit was reached.'}")
     print(f"\nChanges:\n{changes or 'none'}")
     print(f"\nTests passed: {'yes' if result.tests_passed else 'no'}")
     print(f"Steps used: {result.steps} of {args.max_steps}")
+    print(
+        f"Time: {trace.total('llm', 'seconds'):.1f} s LLM, "
+        f"{trace.total('tool', 'seconds'):.1f} s tools, "
+        f"{trace.total('retry', 'wait_seconds'):.0f} s waiting for retries"
+    )
+    print(
+        f"Tokens: {trace.total('llm', 'input_tokens'):,} input, "
+        f"{trace.total('llm', 'output_tokens'):,} output"
+    )
+    print(f"Trace: {trace.path}")
 
 
 if __name__ == "__main__":

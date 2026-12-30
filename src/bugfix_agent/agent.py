@@ -1,7 +1,8 @@
 """The agent loop: the LLM chooses tools until it is done or out of steps."""
 
 import sys
-from dataclasses import dataclass
+import time
+from dataclasses import asdict, dataclass
 
 from langchain_core.exceptions import ModelError
 from langchain_core.language_models import BaseChatModel
@@ -11,6 +12,7 @@ from langgraph.graph.state import CompiledStateGraph
 from mcp import Client, StdioServerParameters
 
 from bugfix_agent.llm import ask_llm
+from bugfix_agent.trace import Trace
 from bugfix_agent.workspace import Workspace
 
 MAX_STEPS = 20
@@ -45,19 +47,30 @@ class Result:
 
 
 def build_graph(
-    llm: BaseChatModel, client: Client, max_steps: int
+    llm: BaseChatModel, client: Client, trace: Trace, max_steps: int
 ) -> CompiledStateGraph:
     """Connect the two parts of the loop: asking the LLM and running its tools."""
 
     async def ask(state: State) -> dict:
-        answer = await ask_llm(llm, state["messages"])
-        return {"messages": [answer], "steps": state["steps"] + 1}
+        step = state["steps"] + 1
+        answer = await ask_llm(llm, state["messages"], trace, step)
+        return {"messages": [answer], "steps": step}
 
     async def run_tools(state: State) -> dict:
         results = []
         for call in state["messages"][-1].tool_calls:
             print(f"Step {state['steps']}: {call['name']} {call['args']}")
+            start = time.perf_counter()
             text, is_error = await call_tool(client, call["name"], call["args"])
+            trace.record(
+                "tool",
+                step=state["steps"],
+                seconds=round(time.perf_counter() - start, 3),
+                name=call["name"],
+                arguments=call["args"],
+                result=text,
+                is_error=is_error,
+            )
             results.append(
                 ToolMessage(
                     content=text,
@@ -93,8 +106,10 @@ async def fix_bug(
     bug_report: str,
     llm: BaseChatModel,
     max_steps: int = MAX_STEPS,
+    trace: Trace | None = None,
 ) -> Result:
     """Let the LLM work on the bug, then run the tests to see if it succeeded."""
+    trace = trace or Trace()
     server = StdioServerParameters(
         command=sys.executable,
         args=["-m", "bugfix_agent.server", str(workspace.root)],
@@ -119,7 +134,7 @@ async def fix_bug(
             }
             for tool in (await client.list_tools()).tools
         ]
-        graph = build_graph(llm.bind_tools(tools), client, max_steps)
+        graph = build_graph(llm.bind_tools(tools), client, trace, max_steps)
         try:
             state = await graph.ainvoke(
                 {"messages": messages, "steps": 0},
@@ -133,14 +148,17 @@ async def fix_bug(
 
     # Raised here because the MCP client would wrap it in an ExceptionGroup.
     if llm_error is not None:
+        trace.record("error", error=type(llm_error).__name__, message=str(llm_error))
         raise llm_error
 
     last_message = state["messages"][-1]
     finished = not isinstance(last_message, ToolMessage)
-    return Result(
+    result = Result(
         tests_passed=test_output.startswith("Tests passed."),
         test_output=test_output,
         steps=state["steps"],
         finished=finished,
         answer=last_message.text if finished else "",
     )
+    trace.record("result", **asdict(result))
+    return result
