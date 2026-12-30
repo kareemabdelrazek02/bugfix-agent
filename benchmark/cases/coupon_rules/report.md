@@ -1,0 +1,1 @@
+A customer bought something for 100 euros with the coupons SAVE10 (10 percent off) and MINUS20 (20 euros off) and paid 72 euros. It should be 70 euros: we always take off percentages first and fixed amounts afterwards, no matter in which order the codes are entered.

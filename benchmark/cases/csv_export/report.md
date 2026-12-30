@@ -1,0 +1,1 @@
+Some contacts look wrong when I open the exported file in a spreadsheet. A note like `Said "call me", then left` is split across two columns, and a note with a line break continues in a new row. Every contact should be one row with exactly the text we entered.

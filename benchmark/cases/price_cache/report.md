@@ -1,0 +1,1 @@
+We lowered the price of a lamp. Customers who pay in euros see the new price, but customers who pay in US dollars still see the old one. Changing an exchange rate has no effect either on prices that someone has already looked at. Both are only correct after a restart.

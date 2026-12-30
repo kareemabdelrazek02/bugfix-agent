@@ -1,0 +1,1 @@
+Our release ran in the wrong order. "deploy" needs "test", and "test" needs "build", but "test" was started before "build". Also, when two tasks needed each other by mistake, we got an order anyway instead of a ValueError.

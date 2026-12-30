@@ -1,0 +1,1 @@
+A customer wanted to start a monthly subscription on 31 January and got the error "day is out of range for month". Payments should be due on the same day of the month as the start date. If a month is too short for that, the payment is due on its last day.
