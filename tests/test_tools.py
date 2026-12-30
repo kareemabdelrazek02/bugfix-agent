@@ -91,6 +91,16 @@ def test_run_tests_reports_code_that_cannot_run(workspace):
     assert "SyntaxError" in result
 
 
+def test_run_tests_hides_api_keys_from_the_tested_code(workspace, monkeypatch):
+    monkeypatch.setenv("GOOGLE_API_KEY", "secret")
+    workspace.write_file(
+        "test_calc.py",
+        "import os\n\n\ndef test():\n    assert 'GOOGLE_API_KEY' not in os.environ\n",
+    )
+
+    assert tools.run_tests(workspace).startswith("Tests passed.")
+
+
 def test_run_tests_stops_an_endless_loop(workspace):
     workspace.write_file("calc.py", "while True:\n    pass\n")
 

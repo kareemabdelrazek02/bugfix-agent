@@ -9,6 +9,10 @@ from bugfix_agent.workspace import Workspace
 MAX_MATCHES = 50
 MAX_OUTPUT_CHARS = 10_000
 
+# The only environment variables that tested code receives. Others, such as API keys,
+# are held back.
+SAFE_VARIABLES = ("PATH", "HOME", "LANG", "TMPDIR", "SYSTEMROOT")
+
 
 def read_file(workspace: Workspace, path: str) -> str:
     return workspace.read_file(path)
@@ -55,12 +59,15 @@ def edit_file(workspace: Workspace, path: str, old_text: str, new_text: str) -> 
 
 def run_tests(workspace: Workspace, timeout: float = 60) -> str:
     """Run pytest in the workspace and return the result with its output."""
+    safe_variables = {
+        name: os.environ[name] for name in SAFE_VARIABLES if name in os.environ
+    }
     try:
         result = subprocess.run(
             [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"],
             cwd=workspace.root,
             # Python can miss a quick edit if it reuses cached bytecode.
-            env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
+            env={**safe_variables, "PYTHONDONTWRITEBYTECODE": "1"},
             # The MCP server receives its messages on stdin, so tests must not read it.
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
