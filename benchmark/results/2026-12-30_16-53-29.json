@@ -1,0 +1,87 @@
+{
+  "model": "google_genai:gemini-3.5-flash-lite",
+  "max_steps": 30,
+  "started": "2026-12-30T16:53:29",
+  "results": [
+    {
+      "case": "coupon_rules",
+      "outcome": "solved",
+      "steps": 15,
+      "seconds": 46.0,
+      "input_tokens": 22726,
+      "output_tokens": 1283
+    },
+    {
+      "case": "csv_export",
+      "outcome": "solved",
+      "steps": 12,
+      "seconds": 36.2,
+      "input_tokens": 13420,
+      "output_tokens": 669
+    },
+    {
+      "case": "log_search",
+      "outcome": "solved",
+      "steps": 10,
+      "seconds": 14.6,
+      "input_tokens": 12753,
+      "output_tokens": 779
+    },
+    {
+      "case": "pagination",
+      "outcome": "solved",
+      "steps": 8,
+      "seconds": 28.8,
+      "input_tokens": 7089,
+      "output_tokens": 758
+    },
+    {
+      "case": "price_cache",
+      "outcome": "solved",
+      "steps": 13,
+      "seconds": 44.6,
+      "input_tokens": 17225,
+      "output_tokens": 914
+    },
+    {
+      "case": "room_booking",
+      "outcome": "solved",
+      "steps": 12,
+      "seconds": 52.6,
+      "input_tokens": 13969,
+      "output_tokens": 921
+    },
+    {
+      "case": "subscription_dates",
+      "outcome": "solved",
+      "steps": 8,
+      "seconds": 13.9,
+      "input_tokens": 8721,
+      "output_tokens": 1087
+    },
+    {
+      "case": "task_order",
+      "outcome": "solved",
+      "steps": 10,
+      "seconds": 39.2,
+      "input_tokens": 11589,
+      "output_tokens": 1022
+    },
+    {
+      "case": "undo_history",
+      "outcome": "solved",
+      "steps": 9,
+      "seconds": 29.7,
+      "input_tokens": 9939,
+      "output_tokens": 649
+    },
+    {
+      "case": "user_settings",
+      "outcome": "solved",
+      "steps": 18,
+      "seconds": 68.8,
+      "input_tokens": 29075,
+      "output_tokens": 1759
+    }
+  ]
+}

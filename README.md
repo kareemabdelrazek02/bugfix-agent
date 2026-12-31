@@ -38,7 +38,7 @@ Gemini 3.5 Flash-Lite solved **10 of 10** benchmark cases in one run on 30 Decem
 | `user_settings` | One user's settings appear for other users | solved | 18 | 30,834 |
 | **Average** | | | **11.5** | **15,635** |
 
-A step is one request to the LLM. The result shows that the system works, but not where its limits are:
+A step is one request to the LLM. The numbers come from [the saved results of this run](benchmark/results/2026-12-30_16-53-29.json). The result shows that the system works, but not where its limits are:
 
 - The cases are small programs with one or two source files, written for this project.
 - A perfect score means that they are too easy to compare strong models.
@@ -120,3 +120,4 @@ So far, only Gemini models have been tested in real runs.
 - **The workspace is not a sandbox.** It checks the paths given to the tools, but the project's tests run as normal code on your computer. Only use projects you trust.
 - **It only works on Python projects that use pytest** and whose dependencies are installed in the same environment.
 - **The code is sent to the LLM provider.** Do not use it with confidential code unless the provider's terms allow it.
+- **Secret files:** `.env` files are left out of the workspace, but other secrets, such as keys in the code or a `credentials.json`, are not detected, so remove them before you run the agent.
