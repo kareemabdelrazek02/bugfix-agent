@@ -43,6 +43,18 @@ def test_lists_files_without_ignored_folders(workspace):
     assert workspace.list_files() == ["README.md", "src/cart.py"]
 
 
+def test_env_files_are_not_copied(project):
+    for path in (".env", ".env.local", "src/.env", ".env.example"):
+        (project / path).write_text("API_KEY=secret\n")
+
+    with Workspace(project) as workspace:
+        assert workspace.list_files() == [".env.example", "README.md", "src/cart.py"]
+        with pytest.raises(FileNotFoundError):
+            workspace.read_file(".env")
+
+    assert (project / ".env").exists()
+
+
 def test_allows_dots_that_stay_inside(workspace):
     assert workspace.read_file("src/../README.md") == "Shop\n"
 

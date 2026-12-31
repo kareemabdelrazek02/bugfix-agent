@@ -5,6 +5,7 @@ import tempfile
 from pathlib import Path
 
 IGNORED = (".git", ".venv", "__pycache__", ".pytest_cache", ".ruff_cache")
+SECRETS = (".env", ".env.*")
 
 
 class PathOutsideWorkspaceError(Exception):
@@ -35,12 +36,14 @@ class Workspace:
         self._temp_dir = Path(tempfile.mkdtemp(prefix="bugfix-agent-")).resolve()
         self.root = self._temp_dir / "project"
 
+        ignore = shutil.ignore_patterns(*IGNORED, *SECRETS)
         # symlinks=True copies links as links, so resolve() can check their target.
         shutil.copytree(
             source,
             self.root,
             symlinks=True,
-            ignore=shutil.ignore_patterns(*IGNORED),
+            # .env.example only shows which settings are needed, so it is kept.
+            ignore=lambda folder, names: ignore(folder, names) - {".env.example"},
         )
 
     def resolve(self, path: str | Path) -> Path:
