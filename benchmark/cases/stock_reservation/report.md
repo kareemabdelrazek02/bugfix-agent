@@ -1,0 +1,1 @@
+Our shop page says that the blue mug is sold out. But all five mugs are still on the shelf, and nobody has bought one today. This keeps happening with different products. After a restart, the page is correct again for a while.

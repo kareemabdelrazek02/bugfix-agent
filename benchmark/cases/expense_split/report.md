@@ -1,0 +1,1 @@
+Three of us shared a dinner for 100 euros, and Anna paid the bill. Ben and Carla then sent her exactly what the app told them to pay. The app still says that Anna gets back 0.01 euros, and there is nobody left who owes her anything.
